@@ -91,6 +91,9 @@ export async function getOverview(userId: string,verifiedRoles?:string[]) {
   const currentStatus=(dataScope()==='demo'&&process.env.DEMO_MODE==='true')||approval.accounts||approval.cards||approval.energize?bankingStatus:liveBankingStatus;
   const [user] = await db.select().from(S.users).where(eq(S.users.id, userId)).limit(1);
   if (!user) throw notFound("user");
+  const [voiceProfile] = await db.select({ declared: S.kycProfiles.declared })
+    .from(S.kycProfiles).where(eq(S.kycProfiles.userId, userId)).limit(1);
+  const declaredGender = voiceProfile?.declared?.gender;
   const [accounts, cards, beneficiaries, billers, scheduled, loans, unread] = await Promise.all([
     db.select().from(S.accounts).where(eq(S.accounts.userId, userId)).orderBy(asc(S.accounts.createdAt)),
     db.select().from(S.cards).where(and(eq(S.cards.userId, userId),isNull(S.cards.archivedAt))).orderBy(asc(S.cards.createdAt)),
@@ -109,6 +112,7 @@ export async function getOverview(userId: string,verifiedRoles?:string[]) {
     user: {
       id: user.id, firstName: user.firstName, lastName: user.lastName, email: user.email, phone: user.phone,
       preferredLanguage: user.preferredLanguage, preferredTheme: user.preferredTheme, roles: verifiedRoles??user.roles,
+      declaredGender: declaredGender === 'male' || declaredGender === 'female' ? declaredGender : undefined,
     },
     accounts: accounts.sort((a, b) => ACCOUNT_ORDER[a.type] - ACCOUNT_ORDER[b.type]).map((a) => ({
       id: a.id, name: `${a.name} · Pre-licensing`, type: a.type, number: a.number, last4: a.number.slice(-4),
