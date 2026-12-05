@@ -94,6 +94,7 @@ test("voice uses ElevenLabs first without invoking OpenAI on success", async () 
 test("voice falls back to OpenAI for failure, missing config, or truncated audio", async () => {
   for (const mode of ["failure", "missing", "truncated"]) {
     const cfg = config(); if (mode === "missing") cfg.elevenlabs = undefined;
+    cfg.elevenlabsModel = "eleven_v3_conversational";
     const result = await speechWithFailover("Dumela", "st", cfg, async (url, req) => {
       if (String(url).includes("elevenlabs")) {
         if (mode === "truncated") return new Response("", { headers: { "content-type": "audio/mpeg" } });
@@ -106,6 +107,26 @@ test("voice falls back to OpenAI for failure, missing config, or truncated audio
     assert.equal(result.headers.get("X-Voice-Provider"), "openai");
     assert.equal(result.headers.get("cache-control"), "no-store");
   }
+});
+test("unsupported multilingual v2 never speaks Sesotho through ElevenLabs", async () => {
+  const cfg = config();
+  let elevenCalls = 0;
+  const result = await speechWithFailover("Dumela", "st", cfg, async (url) => {
+    if (String(url).includes("elevenlabs")) elevenCalls++;
+    return new Response("audio", { headers: { "content-type": "audio/mpeg" } });
+  });
+  assert.equal(elevenCalls, 0);
+  assert.equal(result.headers.get("X-Voice-Provider"), "openai");
+});
+test("an explicit voice style selects its configured voice", async () => {
+  const cfg = resolveAIConfig({ ELEVENLABS_API_KEY: 'test', ELEVENLABS_VOICE_EN: 'default',
+    ELEVENLABS_VOICE_EN_FEMALE: 'woman-voice' });
+  let called = '';
+  await speechWithFailover('Hello', 'en', cfg, async url => {
+    called = String(url);
+    return new Response('audio', { headers: { 'content-type': 'audio/mpeg' } });
+  }, 'female');
+  assert.match(called, /woman-voice/);
 });
 test("both voice services unavailable returns a recoverable error", async () => {
   await assert.rejects(speechWithFailover("Hello", "en", config(), async () => new Response(null, { status: 401 })), { code: "VOICE_UNAVAILABLE" });

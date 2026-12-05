@@ -1,10 +1,12 @@
 import type { AIConfig } from "./ai-config";
 import { BankError } from "./errors";
 
-export async function speechWithFailover(text: string, language: "en" | "st" | "zu", cfg: AIConfig, request: typeof fetch = fetch) {
-  const voice = cfg.voices[language] || cfg.voices.en;
+export async function speechWithFailover(text: string, language: "en" | "st" | "zu", cfg: AIConfig, request: typeof fetch = fetch,
+  preference?: "female" | "male") {
+  const voice = (preference && cfg.genderedVoices[language][preference]) || cfg.voices[language] || cfg.voices.en;
   const candidates: { provider: string; url: string; keyHeader: Record<string, string>; body: unknown }[] = [];
-  if (cfg.elevenlabs && voice) candidates.push({ provider: "elevenlabs",
+  // Multilingual v2 has no Sesotho or isiZulu support. Never claim to speak them through it.
+  if (cfg.elevenlabs && voice && (language === "en" || cfg.elevenlabsModel !== "eleven_multilingual_v2")) candidates.push({ provider: "elevenlabs",
     url: `https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voice)}?output_format=mp3_44100_128`,
     keyHeader: { "xi-api-key": cfg.elevenlabs }, body: { text, model_id: cfg.elevenlabsModel } });
   if (cfg.openai) candidates.push({ provider: "openai", url: "https://api.openai.com/v1/audio/speech",
