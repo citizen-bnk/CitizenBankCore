@@ -21,6 +21,11 @@ export function resolveAIConfig(env: Record<string, string | undefined> = proces
     speechModel: model("OPENAI_TTS_MODEL", "gpt-4o-mini-tts"),
     speechVoice: model("OPENAI_TTS_VOICE", "coral"),
     voices: { en: env.ELEVENLABS_VOICE_EN?.trim(), st: env.ELEVENLABS_VOICE_ST?.trim(), zu: env.ELEVENLABS_VOICE_ZU?.trim() },
+    genderedVoices: {
+      en: { female: env.ELEVENLABS_VOICE_EN_FEMALE?.trim(), male: env.ELEVENLABS_VOICE_EN_MALE?.trim() },
+      st: { female: env.ELEVENLABS_VOICE_ST_FEMALE?.trim(), male: env.ELEVENLABS_VOICE_ST_MALE?.trim() },
+      zu: { female: env.ELEVENLABS_VOICE_ZU_FEMALE?.trim(), male: env.ELEVENLABS_VOICE_ZU_MALE?.trim() },
+    },
   };
 }
 export type AIConfig = ReturnType<typeof resolveAIConfig>;
