@@ -1,6 +1,12 @@
 import {test} from 'node:test';import assert from 'node:assert/strict';import {readIdentityAuthority,effectiveBankRoles,credentialsWereRevoked,type IdentityAuthority} from '../lib/identity-authority';
 const identity:IdentityAuthority={linked:true,person_id:'fixture',scope:'live',roles:['investor'],email:'fixture@example.invalid',credentials_revoked_before:null};
 
+test('legal dormancy remains a distinct access restriction',async()=>{
+ process.env.PROFILE_SERVICE_SECRET='fictional-test-shared-secret-long-enough';
+ await assert.rejects(readIdentityAuthority('fixture',async()=>Response.json({detail:{code:'ACCOUNT_DORMANT'}},{status:423})),
+  {code:'ACCOUNT_DORMANT',status:423});
+});
+
 test('authority quota outages retain recovery codes without trusting upstream messages',async()=>{
  process.env.PROFILE_SERVICE_SECRET='fictional-test-shared-secret-long-enough';
  await assert.rejects(readIdentityAuthority('fixture',async()=>Response.json({code:'DATA_QUOTA_EXHAUSTED',detail:'private database URL'},{status:503})),(error:unknown)=>{
